@@ -43,6 +43,30 @@ jobs:
       - name: Importar SIATA
         run: python3 scripts/importar_siata.py | tee "$RUNNER_TEMP/resumen.md"
 
+      # MIRA Chile (https://suraurora.github.io/mira-chile/): se baja la última versión publicada
+      # de su repositorio y se convierte con el mismo importador que se usa a mano.
+      - name: Importar MIRA Chile
+        run: |
+          git clone --depth 1 https://github.com/suraurora/mira-chile.git "$RUNNER_TEMP/mira-chile"
+          printf '\n' >> "$RUNNER_TEMP/resumen.md"
+          python3 scripts/importar_mira_chile.py "$RUNNER_TEMP/mira-chile" | tee -a "$RUNNER_TEMP/resumen.md"
+
+      # VISMET / CR2: inventario nacional de estaciones meteorológicas de Chile (API pública, sin clave).
+      - name: Importar VISMET
+        run: python3 scripts/importar_vismet.py | tee -a "$RUNNER_TEMP/resumen.md"
+
+      # OpenAQ necesita una clave: se usa solo si existe el secreto OPENAQ_API_KEY
+      # (Settings → Secrets and variables → Actions). Sin clave se conserva el openaq.csv actual.
+      - name: Importar OpenAQ
+        env:
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+        run: |
+          if [ -z "$OPENAQ_API_KEY" ]; then
+            echo "Sin secreto OPENAQ_API_KEY: se conserva sitio/data/importadas/openaq.csv." | tee -a "$RUNNER_TEMP/resumen.md"
+          else
+            python3 scripts/importar_openaq.py | tee -a "$RUNNER_TEMP/resumen.md"
+          fi
+
       - name: Regenerar el catálogo
         run: python3 scripts/actualizar_catalogo.py --solo-importadas | tee "$RUNNER_TEMP/catalogo.txt"
 
@@ -56,18 +80,18 @@ jobs:
             echo "Sin cambios que publicar."
             exit 0
           fi
-          git commit -m "Catálogos importados: actualización de SIATA ($(date +%F))"
+          git commit -m "Catálogos importados: actualización mensual ($(date +%F))"
           git push --force origin "$rama"
           {
             cat "$RUNNER_TEMP/resumen.md"
             printf '\n\nCatálogo regenerado:\n\n```\n'
             head -n 3 "$RUNNER_TEMP/catalogo.txt"
-            printf '```\n\nFuente: SIATA, Repositorio de Datos (https://datos.siata.gov.co/). Solo se importan ubicación, variables y fechas, no los datos.\n'
+            printf '```\n\nFuentes: SIATA (https://datos.siata.gov.co/), MIRA Chile (https://suraurora.github.io/mira-chile/), VISMET / CR2 (https://vismet.cr2.cl/) y OpenAQ (https://openaq.org/) si hay clave. Solo se importan ubicación, variables y fechas, no los datos.\n'
           } > "$RUNNER_TEMP/cuerpo.md"
           if [ "$(gh pr view "$rama" --json state --jq .state 2>/dev/null)" = "OPEN" ]; then
             gh pr edit "$rama" --body-file "$RUNNER_TEMP/cuerpo.md"
           else
-            gh pr create --base main --head "$rama" --title "Actualizar estaciones de SIATA ($(date +%F))" --body-file "$RUNNER_TEMP/cuerpo.md"
+            gh pr create --base main --head "$rama" --title "Actualizar catálogos importados ($(date +%F))" --body-file "$RUNNER_TEMP/cuerpo.md"
           fi
 
       - name: Avisar si falla

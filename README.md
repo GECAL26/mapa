@@ -26,7 +26,7 @@ Google Form ──► Hoja "Respuestas" ──(revisión)──► pestaña "pub
 | `plantillas/` | `plantilla_red.csv` (vacía) y `ejemplo_red.csv` (con errores típicos para probar `--revisar`) |
 | `formulario/avisos.gs` | Apps Script opcional: mail al equipo revisor con cada carga nueva |
 | `sitio/` | Sitio estático: `index.html`, `app.js`, `styles.css`, `config.js`, `i18n.js` y `shell.js` (idiomas y tema), `css/` (tokens y fuentes del sistema de diseño de GECAL), `fonts/`, `img/` (logo y favicon de GECAL), `data/`, `vendor/leaflet/` |
-| `.github/workflows/actualizar-importadas.yml` | Cada mes baja SIATA, regenera el catálogo y abre un pull request (ver «SIATA y actualización automática») |
+| `.github/workflows/actualizar-importadas.yml` | Cada mes baja SIATA, MIRA Chile, VISMET y (con clave) OpenAQ, regenera el catálogo y abre un pull request (ver «SIATA y actualización automática») |
 | `.github/workflows/deploy-pages.yml` | Publica `sitio/` en GitHub Pages en cada push a `main` |
 | `.github/workflows/actualizar-datos.yml` | Opcional: baja la pestaña "publicadas" todos los días, valida y publica |
 
@@ -99,8 +99,8 @@ enlace = guía de descarga de la red en el repositorio de MIRA Chile.
 | MonitorAr-Rio | Brasil (Rio de Janeiro) | 8 | Calidad del aire y meteorología | `ropensci/qualR` |
 | SENAMHI | Perú (Lima) | 18 | Calidad del aire y meteorológicas automáticas | `quishqa/limaair` |
 | SIATA | Colombia (Valle de Aburrá y Antioquia) | 303 | 43 de calidad del aire (con variables y fechas) y 260 meteorológicas (lluvia, radiación solar, estaciones completas) | Repositorio de Datos SIATA (`importar_siata.py`) |
-| MIRA Chile | Chile (Arica a Atacama) | 862 | Meteorológicas y de calidad del aire, con variables y estado | `suraurora/mira-chile` (`importar_mira_chile.py`) |
-| VISMET / CR2 | Chile (todo el país) | 1555 (+345 ya en MIRA) | Meteorológicas de DGA, DMC, AGROMET, CEAZA, REDMETEO, SERVIMET, UFRO y CR2 | API pública de VISMET (`importar_vismet.py`) |
+| MIRA Chile | Chile (Arica a O'Higgins) | 1828 | Meteorológicas y de calidad del aire, con variables y estado | `suraurora/mira-chile` (`importar_mira_chile.py`) |
+| VISMET / CR2 | Chile (todo el país) | 1083 (+817 ya en MIRA) | Meteorológicas de DGA, DMC, AGROMET, CEAZA, REDMETEO, SERVIMET, UFRO y CR2 | API pública de VISMET (`importar_vismet.py`) |
 | SINCA (MMA) | Chile | 51 que no están en OpenAQ ni MIRA | Calidad del aire (tabla histórica, sin variables ni estado) | `franciscoxaxo/AtmChile` (GPL-3) |
 | NOAA ISD | 27 países | 1013 | Meteorológicas sinópticas/aeronáuticas activas | `ropensci/GSODR` |
 | OpenAQ | 20 países, incluido Chile (SINCA) | 321 | Calidad del aire (equipos de referencia), con variables y estado | API de OpenAQ (`importar_openaq.py`) |
@@ -148,7 +148,9 @@ motivo, al principio de `importar_fuentes_abiertas.py`.
 - Crédito: SIATA / Área Metropolitana del Valle de Aburrá, con enlace al repositorio en cada ficha.
   Los términos de uso del repositorio están en borrador (V1) y piden citar la fuente; la licencia aún figura como «XXXX».
 
-**Cada mes** (día 1, 09:17 UTC) el workflow `actualizar-importadas.yml` corre el importador y `actualizar_catalogo.py --solo-importadas`,
+**Cada mes** (día 1, 09:17 UTC) el workflow `actualizar-importadas.yml` corre los importadores de SIATA, MIRA Chile
+(última versión de su repositorio), VISMET y OpenAQ —este último solo si existe el secreto `OPENAQ_API_KEY` en
+Settings → Secrets and variables → Actions— y `actualizar_catalogo.py --solo-importadas`,
 sube la rama `bot/actualizar-importadas` y abre (o actualiza) **un pull request**; nunca sube directo a `main`.
 Al fusionarlo, `deploy-pages.yml` publica el sitio. Es mensual y no semestral porque GitHub apaga los workflows programados de
 un repositorio público tras 60 días sin actividad. Si falla, abre un *issue* y menciona a quien mantiene el repo.
